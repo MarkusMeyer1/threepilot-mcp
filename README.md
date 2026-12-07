@@ -146,7 +146,7 @@ Node.js 20.6 or later, on macOS, Windows or Linux. Uses the Chrome or Edge alrea
 
 ## Credits
 
-Free assets come from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), both CC0. Official example listings come from [three.js](https://github.com/mrdoob/three.js) (MIT). Upgrade notes are summarized from the three.js [Migration Guide](https://github.com/mrdoob/three.js/wiki/Migration-Guide); every answer links to the section for that release.
+Official example listings come from [three.js](https://github.com/mrdoob/three.js) (MIT). Upgrade notes are summarized from the three.js [Migration Guide](https://github.com/mrdoob/three.js/wiki/Migration-Guide); every answer links to the section for that release.
 
 ## License
 
