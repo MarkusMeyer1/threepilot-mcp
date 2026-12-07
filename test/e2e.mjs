@@ -15,9 +15,15 @@ const cli = path.join(root, 'dist/cli.js');
 const fixtures = path.join(root, 'test/fixtures');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'threepilot-test-'));
 let failed = 0;
+// On GitHub Actions, failures are also written as annotations, which anyone can read without signing in.
+const annotate = text => {
+  if (process.env.GITHUB_ACTIONS === 'true') console.log(`::error::${String(text).slice(0, 2000).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`);
+};
+process.on('uncaughtException', e => { annotate(`e2e crashed: ${e?.stack || e}`); console.error(e); process.exit(1); });
+process.on('unhandledRejection', e => { annotate(`e2e crashed: ${e?.stack || e}`); console.error(e); process.exit(1); });
 const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
-  if (!ok) failed++;
+  if (!ok) { failed++; annotate(`FAIL ${name}${detail ? `\n${detail}` : ''}`); }
 };
 
 // --- MCP ---
