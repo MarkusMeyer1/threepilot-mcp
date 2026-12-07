@@ -27,6 +27,8 @@
 
 The server is the same everywhere: `npx -y threepilot-mcp`. Only the place you register it differs. VS Code and Cursor users can also use the install buttons at the top.
 
+Also listed in the official [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.MarkusMeyer1/threepilot-mcp` and on [Glama](https://glama.ai/mcp/servers/MarkusMeyer1/threepilot-mcp).
+
 | Agent | Command or config |
 |---|---|
 | Claude Code | `claude mcp add threepilot-mcp -- npx -y threepilot-mcp` |
