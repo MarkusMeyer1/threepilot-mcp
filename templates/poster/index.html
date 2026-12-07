@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@{{THREE}}/build/three.module.js", "three/addons/": "https://unpkg.com/three@{{THREE}}/examples/jsm/" } }</script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #f4efe6; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<!--
+  Generative still (poster, print, cover art). One picture per SEED: change SEED for a new one.
+  Export: format png, scale 4 for print resolution (1280x720 becomes 5120x2880).
+-->
+<script type="module">
+import * as THREE from 'three';
+
+const SEED = 7;
+const COUNT = 1800;
+
+// Own seeded random, so the same SEED always gives the same picture.
+let s = SEED >>> 0;
+const rand = () => { s = (s + 0x6d2b79f5) >>> 0; let r = Math.imul(s ^ (s >>> 15), 1 | s); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); // keeps the picture for saving
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf4efe6);
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+camera.position.set(0, 0, 10);
+
+const palette = [0x1d3557, 0xe63946, 0xf1a208, 0x2a9d8f, 0x264653].map(c => new THREE.Color(c));
+// One InstancedMesh draws all shapes in a single draw call.
+const shapes = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial(), COUNT);
+shapes.name = 'Shapes';
+const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+for (let i = 0; i < COUNT; i++) {
+  // points along a flow field
+  let x = rand() * 3.6 - 1.8, y = rand() * 2 - 1;
+  for (let k = 0; k < 12; k++) {
+    const a = Math.sin(x * 2.1 + SEED) * 1.7 + Math.cos(y * 2.7) * 1.3;
+    x += Math.cos(a) * 0.03;
+    y += Math.sin(a) * 0.03;
+  }
+  const r = 0.004 + Math.pow(rand(), 3) * 0.05;
+  m.compose(p.set(x, y, i / COUNT), q, sc.set(r, r, 1));
+  shapes.setMatrixAt(i, m);
+  shapes.setColorAt(i, palette[Math.floor(rand() * palette.length)]);
+}
+scene.add(shapes);
+
+// Draw once, and again only when the window changes size: no animation loop needed for a still.
+function draw() {
+  renderer.setSize(innerWidth, innerHeight);
+  const aspect = innerWidth / innerHeight;
+  camera.left = -aspect; camera.right = aspect; camera.top = 1; camera.bottom = -1;
+  camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+}
+addEventListener('resize', draw);
+draw();
+</script>
+</body>
+</html>

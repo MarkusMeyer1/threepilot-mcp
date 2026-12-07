@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>WebGPU fixture</title>
+<style>body{margin:0;overflow:hidden;background:#111}</style></head><body>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.187.0/build/three.webgpu.js","three/webgpu":"https://unpkg.com/three@0.187.0/build/three.webgpu.js","three/tsl":"https://unpkg.com/three@0.187.0/build/three.tsl.js","three/addons/":"https://unpkg.com/three@0.187.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three/webgpu';
+import { color, positionLocal, sin, time } from 'three/tsl';
+const renderer = new THREE.WebGPURenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+await renderer.init();
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 1.5, 5); camera.lookAt(0, 0, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 2));
+const dir = new THREE.DirectionalLight(0xffffff, 2); dir.position.set(3, 5, 2); scene.add(dir);
+const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.3, metalness: 0.2 });
+mat.colorNode = color(0x3399ff).mul(sin(positionLocal.y.mul(6).add(time.mul(2))).mul(0.5).add(0.75));
+const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(1, 0.35, 200, 32), mat); knot.name = 'Knot'; scene.add(knot);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardNodeMaterial({ color: 0x222831 }));
+floor.rotation.x = -Math.PI / 2; floor.position.y = -1.6; floor.name = 'Floor'; scene.add(floor);
+renderer.setAnimationLoop(t => { knot.rotation.y = t / 1000; renderer.render(scene, camera); });
+</script></body></html>

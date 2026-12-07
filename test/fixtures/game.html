@@ -1,0 +1,61 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>game</title>
+<style>body { margin: 0; height: 300vh; background: #111 } canvas { position: fixed; inset: 0; display: block }</style>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.187.0/build/three.module.js" } }</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x202830);
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 3, 10);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: 0x335533 }));
+floor.rotation.x = -Math.PI / 2; floor.name = 'Floor'; scene.add(floor);
+const player = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x3399ff }));
+player.name = 'Player'; scene.add(player);
+const button = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.3, 24), new THREE.MeshStandardMaterial({ color: 0xff4444 }));
+button.name = 'Button'; button.position.set(3, 0.15, 0); scene.add(button);
+
+const game = window.game = { x: 0, y: 0.5, vy: 0, score: 0, jumps: 0, scroll: 0, dragged: 0, taps: 0, keys: {} };
+addEventListener('keydown', e => { game.keys[e.code] = true; if (e.code === 'Space' && game.y <= 0.5001) { game.vy = 6; game.jumps++; } });
+addEventListener('keyup', e => { game.keys[e.code] = false; });
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function hitsButton(cx, cy) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  return ray.intersectObject(button).length > 0;
+}
+let downX = null;
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (hitsButton(e.clientX, e.clientY)) game.score++;
+  if (e.pointerType === 'touch') game.taps++;
+  downX = e.clientX;
+});
+addEventListener('pointerup', e => { if (downX !== null) game.dragged = Math.round(e.clientX - downX); downX = null; });
+addEventListener('scroll', () => { game.scroll = Math.round(scrollY); });
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (game.keys.ArrowRight) game.x += 3 * dt;
+  if (game.keys.ArrowLeft) game.x -= 3 * dt;
+  game.vy -= 15 * dt;
+  game.y = Math.max(0.5, game.y + game.vy * dt);
+  if (game.y === 0.5) game.vy = 0;
+  player.position.set(game.x, game.y, 0);
+  camera.position.y = 3 + scrollY / 200;
+  camera.lookAt(0, 1, 0);
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

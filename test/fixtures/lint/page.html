@@ -1,0 +1,20 @@
+<!doctype html>
+<html>
+<head>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.187.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
+</head>
+<body>
+<!-- page-level mistakes: two three versions, canvas without text, motion without reduce-motion, lit material without light -->
+<section><h1>One</h1></section>
+<section><h2>Two</h2></section>
+<canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c') });
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(), new THREE.MeshStandardMaterial({ color: 0x3366ff })));
+renderer.setAnimationLoop(() => renderer.render(scene, camera));
+</script>
+</body>
+</html>

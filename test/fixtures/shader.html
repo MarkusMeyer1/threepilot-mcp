@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.187.0/build/three.module.js"}}</script></head><body>
+<script type="module">
+import * as THREE from "three";
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
+camera.position.z = 5;
+const mat = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 } },
+  vertexShader: "void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: "uniform float uTime; void main() { gl_FragColor = vec4(sin(uTime), 0.5, 1.0) }",
+});
+const plane = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), mat);
+scene.add(plane);
+renderer.setAnimationLoop((t) => { mat.uniforms.uTime.value = t / 1000; renderer.render(scene, camera); });
+</script></body></html>

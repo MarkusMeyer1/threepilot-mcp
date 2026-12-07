@@ -1,0 +1,147 @@
+# threepilot-mcp: a three.js MCP server for coding agents
+
+**threepilot is a three.js MCP server and command line that lets AI coding agents (Claude Code, Cursor, Codex, VS Code Copilot, Gemini CLI, Windsurf, local models) build, see, test and export three.js and WebGL scenes.** Games, website heroes and scroll scenes, product viewers, 3D logos, generative art and social-media loops. Your agent writes the code; threepilot shows it what the page really draws, plays it, measures it, finds free CC0 3D assets, converts models to glTF, and turns the result into a PNG, MP4, GIF, embed code or one offline HTML file.
+
+<p align="center"><img src="media/before-after.png" width="860" alt="Left: the page an agent wrote first, a black frame, with threepilot's answer: FAIL, 100% one colour, no lights for lit materials, sRGBEncoding no longer exists. Right: the fixed page, a vintage film camera lit by a studio HDRI, with the answer OK, issues none."></p>
+<p align="center"><sub>Real output from <code>open</code> and <code>lint</code>. Model <a href="https://polyhaven.com/a/vintage_video_camera">Vintage Video Camera</a> by James Ray Cock and Jenelle van Heerden, HDRI <a href="https://polyhaven.com/a/studio_small_09">Studio Small 09</a> by Sergej Majboroda, both CC0 from Poly Haven.</sub></p>
+
+<p align="center"><a href="https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522threepilot-mcp%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522threepilot-mcp%2522%255D%257D"><img src="https://img.shields.io/badge/VS_Code-Install_threepilot-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white" alt="Install in VS Code"></a> <a href="https://insiders.vscode.dev/redirect?url=vscode-insiders%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522threepilot-mcp%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522threepilot-mcp%2522%255D%257D"><img src="https://img.shields.io/badge/VS_Code_Insiders-Install_threepilot-24bfa5?style=flat-square&logo=visualstudiocode&logoColor=white" alt="Install in VS Code Insiders"></a> <a href="https://cursor.com/en/install-mcp?name=threepilot-mcp&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInRocmVlcGlsb3QtbWNwIl19"><img src="https://cursor.com/deeplink/mcp-install-dark.svg" height="20" alt="Install in Cursor"></a></p>
+
+> Status: early development (0.0.1). Not published to npm yet.
+
+- **For people who describe instead of code.** Tell your agent what you want; threepilot gives it working starters, the right three.js API for your version, and eyes on the result.
+- **Works with any model.** Every answer is plain text first (OK or FAIL, what is on screen, what is wrong and how to fix it), with a screenshot as an extra. Models that cannot read images, and small local models, can use it too.
+- **No setup, offline.** Uses the Chrome or Edge already on your computer, or downloads a small headless Chromium once. three.js from a CDN is served from a local copy. No account, no API key, no telemetry.
+- **Uses what you have, needs nothing.** Blender and macOS Object Capture are used when present; everything else works without them. No ffmpeg.
+
+## What you can ask your agent
+
+| You are | Ask for | threepilot helps with |
+|---|---|---|
+| Web designer | "A 3D hero for my landing page that follows the mouse and works on phones" | `create hero`, `look` on desktop, phone and tablet, `export embed` for Webflow, Framer, WordPress or React |
+| Game maker | "A small platformer with coins, keyboard and touch controls" | `create game`, `interact` to play it and keep the moves as a test, `export itch` |
+| 3D artist | "Put my FBX chair in a product viewer and make it load fast" | `assets convert` and `optimize`, `create product`, `perf` |
+| Motion designer | "A 4-second seamless loop in 9:16 for Reels" | `create motion`, `export mp4` with a loop check, transparent WebM or PNG sequence |
+| Creative coder | "A generative poster I can print at A3" | `create poster`, `export png` at 4x |
+| Brand designer | "Turn our logo into a 3D object for the website" | `assets convert` from SVG, PNG or JPG |
+
+## Install in your agent
+
+The server is the same everywhere: `npx -y threepilot-mcp`. Only the place you register it differs. VS Code and Cursor users can also use the install buttons at the top.
+
+| Agent | Command or config |
+|---|---|
+| Claude Code | `claude mcp add threepilot-mcp -- npx -y threepilot-mcp` |
+| Codex | `codex mcp add threepilot-mcp -- npx -y threepilot-mcp` |
+| Gemini CLI | `gemini mcp add threepilot-mcp npx -y threepilot-mcp` |
+| Cursor, Windsurf, Claude Desktop | `{ "mcpServers": { "threepilot-mcp": { "command": "npx", "args": ["-y", "threepilot-mcp"] } } }` |
+| VS Code (Copilot) | `.vscode/mcp.json`: `{ "servers": { "threepilot-mcp": { "command": "npx", "args": ["-y", "threepilot-mcp"] } } }` |
+| Any agent that runs shell commands | use the command line below |
+
+The ChatGPT app cannot start local MCP servers for individual users; use Codex instead.
+
+## Tools
+
+Ten tools cover the whole loop: start, learn, check, see, try, share.
+
+| Tool | What it does |
+|---|---|
+| `create` | Writes a starting point known to work: 3D scene, website hero, scroll scene, product viewer, platformer game, social-video loop (16:9, 9:16, 1:1, 4:5), generative poster, Vite project, React Three Fiber project. Never overwrites files. |
+| `docs` | Answers from the three.js version your project really uses: classes, members and import lines, the 621 official examples that show them, what an old name became, what an error message means, upgrade notes between releases. |
+| `lint` | Finds mistakes before running: outdated or wrong APIs for your version, wrong import paths, colour and texture setup, camera and resize bugs, allocations in the render loop, missing lights, mixed three.js versions, accessibility and reduced-motion hints. Suggests fixes, never edits files. |
+| `open` | Opens a page (HTML file, dev server URL, or a dev server it starts for you) on desktop, phone or tablet and answers OK or FAIL: errors with the file and line in your source (source maps followed), files that failed to load, blank or black frames, what the scene contains, a hint for the fix, a screenshot. The page stays open for the tools below. |
+| `look` | Which objects are on screen and how much of the picture each covers; which are not visible and why (hidden, behind the camera, outside the view, covered by another object, zero scale); objects cut off at the screen edge; the same moment on desktop, phone and tablet side by side; extra views from other directions; labels; comparison with the previous picture or a reference image. |
+| `eval` | Runs JavaScript in the open page with `scene`, `camera` and `renderer` ready, to read game state or try a change. |
+| `interact` | Keyboard, mouse, touch, scroll and frame stepping, with checks such as `game.score > 0`. Saves the steps as a test to replay after edits; can record a video of the run. |
+| `perf` | GPU, frame time, draw calls, triangles, GPU memory, the most expensive objects and largest textures, leaks, and the result against desktop and phone rules of thumb. |
+| `assets` | Free CC0 models, HDRIs and textures from Poly Haven and ambientCG, with CREDITS.md. Model reports (size, triangles, textures, animations, Rapier colliders, phone weight, whether three.js loads it). Conversion to `.glb` and compression (see below). |
+| `export` | PNG up to 4x sharp or transparent; MP4 (H.264) with perfectly smooth frames on any machine, in 16:9, 9:16, 1:1 or 4:5 up to 4K, with a loop check; WebM with transparency; GIF; PNG sequence; contact sheet; one offline HTML file that runs with no server; embed code (iframe with poster and reduced motion, React component, web component); an itch.io zip. Vite projects are built first. |
+
+## Guides for agents
+
+Short guides ship with the package, for agents that need a push in the right direction (small and local models especially):
+
+- **Which tool when** and **nothing shows: a checklist**, as MCP resources (`threepilot://guide/workflow`, `threepilot://guide/not-visible`).
+- **Where to start** for web designers, game makers, 3D artists, motion designers and creative coders, as MCP prompts (`start-web`, `start-game`, `start-3d-artist`, `start-motion`, `start-creative-code`) and a `not-visible` prompt.
+- The same text through `docs` with `guide`, for clients without prompts or resources: `npx threepilot-mcp docs --guide not-visible`.
+- [`skill/threepilot/SKILL.md`](skill/threepilot/SKILL.md): a skill for agents that read skills (copy the folder into your agent's skills folder), or paste its body into your `AGENTS.md`. It covers the command line, so agents without MCP can follow the same loop.
+
+## Assets: models, logos and photos to glTF
+
+`assets` brings outside material into three.js as `.glb`:
+
+- **3D files:** FBX, OBJ (with .mtl), STL, PLY, USD/USDZ, Collada, 3DS, VRML, 3MF and `.blend`. Blender is used when installed; three.js loaders in the browser otherwise.
+- **SVG logos:** each filled shape becomes an extruded part with its colour, standing upright and sized in meters.
+- **PNG or JPG logos:** flat colour areas are traced into outlines (background and anti-aliasing left out), then extruded like an SVG.
+- **Grey pictures:** brightness becomes height, for embossed pictures, lithophanes or terrain from a height map.
+- **Photos of an object (macOS):** a folder of 20 to 200 photos taken all around one object becomes a textured model with Apple Object Capture. Needs Apple's free Command Line Tools once (`xcode-select --install`).
+- **Optimize:** Draco geometry, WebP textures and a texture size limit, checked by loading the result in three.js. Animations are kept.
+
+Every conversion ends with a model report and a check that three.js loads the file.
+
+## Command line
+
+Every tool also works without MCP:
+
+```sh
+npx threepilot-mcp create game --dir my-game        # working starter
+npx threepilot-mcp docs InstancedMesh               # API for your three.js version
+npx threepilot-mcp lint src                         # mistakes, with fixes
+npx threepilot-mcp open index.html                  # OK/FAIL report, exit code 0 or 1
+npx threepilot-mcp open index.html --device phone --json
+npx threepilot-mcp open http://localhost:5173 --start "npm run dev"
+npx threepilot-mcp look index.html --devices desktop,phone,tablet
+npx threepilot-mcp perf index.html
+npx threepilot-mcp assets search --query "wooden chair"
+npx threepilot-mcp assets download --id polyhaven:painted_wooden_chair_01
+npx threepilot-mcp assets convert --file logo.svg
+npx threepilot-mcp assets optimize --file model.glb --textureSize 1024
+npx threepilot-mcp export index.html --format mp4 --seconds 6
+npx threepilot-mcp export index.html --format mp4 --aspect 9:16 --resolution 4k
+npx threepilot-mcp export index.html --format webm --transparent
+npx threepilot-mcp export index.html --format html        # one offline file
+npx threepilot-mcp export index.html --format embed       # iframe, React, web component
+npx threepilot-mcp export my-vite-app --format itch       # builds, then zips for itch.io
+npx threepilot-mcp help assets                      # options of one tool
+```
+
+Example report:
+
+```
+FAIL  dark.html
+browser: Google Chrome 158 · viewport 1280x720 · 670 ms
+scene: three r187 · WebGLRenderer · 1 Mesh · 1 draw call(s) · 4096 triangles
+picture: running loop, no visible change · 100% one colour · brightness 0/255 · contrast 0
+issues:
+- blank frame: 100.0% of the picture is one colour
+hints:
+- 1 mesh(es) use a lit material (e.g. MeshStandardMaterial) but the scene has no lights and no environment map. Add lights or set scene.environment.
+```
+
+## How it works
+
+- Time is virtual: the page's clock only moves when threepilot steps it, so slow machines give the same frames as fast ones, and the same page gives the same picture every run (Math.random is seeded).
+- The scene is read through the `__THREE_DEVTOOLS__` hook that three.js already calls, so your page needs no changes.
+- The three.js API index is built from the three.js installed in your project (or the bundled copy), so answers match your version.
+- Video is encoded inside the browser with WebCodecs and written as MP4 or WebM by [Mediabunny](https://github.com/Vanilagy/mediabunny); GIFs by [gifenc](https://github.com/mattdesl/gifenc).
+- The single HTML file keeps every script, model and texture the page loaded, inlined, and is checked by opening it alone with the network off.
+
+## Privacy and network
+
+- Pages are served from your project folder on `127.0.0.1` only. Internet requests from the page are blocked unless you pass `allowNetwork` (`--allowNetwork` on the command line).
+- Only `assets search` and `assets download` go online, to Poly Haven and ambientCG. Nothing else leaves your machine.
+- Your files are never overwritten: `create` and `assets` stop with a message when a file exists. `export` writes to `threepilot-out/` and replaces its own earlier export there, so you can export again after an edit; anywhere else an existing file is kept and the export gets the next free name (`logo-2.png`).
+
+Set `THREEPILOT_BROWSER` to `chrome`, `msedge`, `chromium` or a browser path to choose the browser, and `THREEPILOT_BLENDER` to point to Blender.
+
+## Requirements
+
+Node.js 20.6 or later, on macOS, Windows or Linux. Uses the Chrome or Edge already on your computer, or downloads a headless Chromium once.
+
+## Credits
+
+Free assets come from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), both CC0. Official example listings come from [three.js](https://github.com/mrdoob/three.js) (MIT). Upgrade notes are summarized from the three.js [Migration Guide](https://github.com/mrdoob/three.js/wiki/Migration-Guide); every answer links to the section for that release.
+
+## License
+
+MIT

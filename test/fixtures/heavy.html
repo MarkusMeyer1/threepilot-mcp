@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>heavy</title>
+<style>body { margin: 0; overflow: hidden }</style>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.187.0/build/three.module.js" } }</script>
+</head>
+<body>
+<script type="module">
+// A deliberately wasteful scene for the perf tool: many separate copies of one mesh, a dense
+// sphere, a 4096 texture, two point-light shadows and a geometry leak in the loop.
+import * as THREE from 'three';
+const renderer = new THREE.WebGLRenderer();
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
+camera.position.set(0, 12, 28);
+camera.lookAt(0, 0, 0);
+scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+for (const x of [-8, 8]) {
+  const l = new THREE.PointLight(0xffffff, 300);
+  l.position.set(x, 10, 5); l.castShadow = true; l.name = `Lamp ${x}`;
+  scene.add(l);
+}
+const box = new THREE.BoxGeometry(0.6, 0.6, 0.6);
+const boxMat = new THREE.MeshStandardMaterial({ color: 0x6699cc });
+for (let i = 0; i < 400; i++) {
+  const m = new THREE.Mesh(box, boxMat);
+  m.position.set((i % 20) - 9.5, 0.3, Math.floor(i / 20) - 9.5);
+  m.castShadow = true;
+  scene.add(m);
+}
+const data = new Uint8Array(4096 * 4096 * 4);
+for (let i = 0; i < data.length; i += 4) { data[i] = (i >> 8) & 255; data[i + 1] = 128; data[i + 2] = 200; data[i + 3] = 255; }
+const tex = new THREE.DataTexture(data, 4096, 4096);
+tex.name = 'Albedo 4k'; tex.needsUpdate = true;
+const ball = new THREE.Mesh(new THREE.SphereGeometry(3, 512, 512), new THREE.MeshStandardMaterial({ map: tex }));
+ball.name = 'Ball'; ball.position.y = 4; ball.castShadow = true;
+scene.add(ball);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x444444 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; floor.name = 'Floor';
+scene.add(floor);
+const ring = new THREE.Mesh(new THREE.TorusGeometry(5, 0.2, 8, 48), new THREE.MeshStandardMaterial({ color: 0xffaa00 }));
+ring.name = 'Ring'; ring.position.y = 4;
+scene.add(ring);
+fetch('./big-model.glb').then(r => r.arrayBuffer()).catch(() => {}); // written by the test, to check file sizes
+renderer.setAnimationLoop(t => {
+  ring.geometry = new THREE.TorusGeometry(5 + Math.sin(t / 500) * 0.5, 0.2, 8, 48); // leak: the old one is never disposed
+  ball.rotation.y = t / 1000;
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

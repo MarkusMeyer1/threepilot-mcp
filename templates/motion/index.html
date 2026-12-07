@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@{{THREE}}/build/three.module.js", "three/addons/": "https://unpkg.com/three@{{THREE}}/examples/jsm/" } }</script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; display: grid; place-items: center; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<!--
+  Seamless loop for social video ({{ASPECT}}, {{LOOP}} s). Everything moves as a function of `phase` (0 to 1),
+  so the last frame leads straight into the first.
+  Export: format mp4, seconds {{LOOP}}, width and height in {{ASPECT}} (for example {{EXAMPLE}}).
+-->
+<script type="module">
+import * as THREE from 'three';
+
+const ASPECT = [{{W}}, {{H}}]; // width : height
+const LOOP = {{LOOP}}; // seconds
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x101018);
+const camera = new THREE.PerspectiveCamera(40, ASPECT[0] / ASPECT[1], 0.1, 100);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x202040, 1.2));
+const key = new THREE.DirectionalLight(0xffffff, 2.5);
+key.position.set(3, 5, 4);
+scene.add(key);
+
+const COUNT = 12;
+const palette = [0xff5d73, 0xffb84d, 0x4dd0e1, 0x9b7bff];
+const orbs = new THREE.Group();
+orbs.name = 'Orbs';
+scene.add(orbs);
+const orbGeo = new THREE.SphereGeometry(0.32, 48, 24);
+for (let i = 0; i < COUNT; i++) {
+  const m = new THREE.Mesh(orbGeo, new THREE.MeshStandardMaterial({ color: palette[i % palette.length], roughness: 0.3 }));
+  m.name = `Orb ${i + 1}`;
+  orbs.add(m);
+}
+const ring = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.04, 16, 128), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+ring.name = 'Ring';
+scene.add(ring);
+
+// Fill the window but keep the aspect ratio (black bars if the window has another shape).
+function resize() {
+  const s = Math.min(innerWidth / ASPECT[0], innerHeight / ASPECT[1]);
+  renderer.setSize(Math.round(ASPECT[0] * s), Math.round(ASPECT[1] * s));
+  // distance that keeps a circle of radius 3.2 inside the frame, whatever the aspect ratio
+  const half = THREE.MathUtils.degToRad(camera.fov / 2);
+  const narrowest = Math.min(half, Math.atan(Math.tan(half) * camera.aspect));
+  camera.position.set(0, 0, 3.2 / Math.tan(narrowest));
+  camera.lookAt(0, 0, 0);
+}
+addEventListener('resize', resize);
+resize();
+
+const TAU = Math.PI * 2;
+renderer.setAnimationLoop(time => {
+  const phase = (time / 1000 % LOOP) / LOOP; // 0 → 1, then repeats exactly
+  orbs.children.forEach((m, i) => {
+    const a = (i / COUNT) * TAU + phase * TAU;
+    const wave = Math.sin(phase * TAU * 2 + i) * 0.4;
+    m.position.set(Math.cos(a) * (2.2 + wave), Math.sin(a) * (2.2 + wave), Math.sin(a * 2 + phase * TAU) * 0.6);
+    m.scale.setScalar(0.8 + 0.4 * (0.5 + 0.5 * Math.sin(phase * TAU + i)));
+  });
+  ring.rotation.set(Math.sin(phase * TAU) * 0.5, phase * TAU, 0);
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

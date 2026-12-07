@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">
+  <rect id="bar" x="0" y="60" width="200" height="40" fill="#1e88e5"/>
+  <circle id="dot" cx="50" cy="30" r="25" fill="#e53935"/>
+  <path id="ring" d="M150 5 a25 25 0 1 0 0.01 0 Z M150 20 a10 10 0 1 1 -0.01 0 Z" fill="#43a047" fill-rule="evenodd"/>
+  <line x1="0" y1="0" x2="200" y2="0" stroke="#000" stroke-width="2"/>
+</svg>

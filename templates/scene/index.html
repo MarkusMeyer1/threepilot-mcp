@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@{{THREE}}/build/three.module.js", "three/addons/": "https://unpkg.com/three@{{THREE}}/examples/jsm/" } }</script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2230; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); // sharp on retina screens, capped for speed
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1d2230);
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(3, 2, 5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0.8, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 1.5));
+const sun = new THREE.DirectionalLight(0xffffff, 2.5);
+sun.position.set(4, 6, 3);
+scene.add(sun);
+
+const ground = new THREE.Mesh(new THREE.CircleGeometry(4, 64), new THREE.MeshStandardMaterial({ color: 0x3a4256 }));
+ground.name = 'Ground';
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+
+// Replace this with your own objects. Name them: the tools can then find them by name.
+const model = new THREE.Mesh(new THREE.TorusKnotGeometry(0.5, 0.18, 160, 24), new THREE.MeshStandardMaterial({ color: 0xff7a45, roughness: 0.35 }));
+model.name = 'Model';
+model.position.y = 1;
+scene.add(model);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+const timer = new THREE.Timer();
+timer.connect(document);
+renderer.setAnimationLoop(time => {
+  timer.update(time);
+  model.rotation.y = timer.getElapsed() * 0.6;
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

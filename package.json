@@ -1,0 +1,69 @@
+{
+  "name": "threepilot-mcp",
+  "version": "0.0.1",
+  "description": "three.js MCP server and CLI for AI coding agents (Claude Code, Cursor, Codex, Copilot): see, test and export 3D scenes as PNG, MP4, GIF or one HTML file. No setup, no ffmpeg, offline.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "threepilot-mcp": "dist/cli.js",
+    "threepilot": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "templates",
+    "data",
+    "native",
+    "guides",
+    "skill",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.6"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node test/e2e.mjs"
+  },
+  "keywords": [
+    "three.js",
+    "threejs",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "ai-agent",
+    "coding-agent",
+    "claude-code",
+    "cursor",
+    "codex",
+    "webgl",
+    "webgpu",
+    "3d",
+    "gltf",
+    "react-three-fiber",
+    "game-development",
+    "screenshot",
+    "video",
+    "mp4",
+    "gif",
+    "creative-coding"
+  ],
+  "dependencies": {
+    "@babel/parser": "^7.29.17",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "draco3dgltf": "^1.5.9",
+    "esbuild": "^0.28.2",
+    "gifenc": "^1.0.3",
+    "mediabunny": "^1.66.5",
+    "meshoptimizer": "^1.3.0",
+    "playwright-core": "^1.65.2",
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

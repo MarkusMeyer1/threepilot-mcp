@@ -1,0 +1,52 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.187.0/build/three.module.js"}}</script></head><body>
+<script type="module">
+import * as THREE from "three";
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 200);
+camera.name = "main";
+camera.position.set(0, 2.5, 9);
+camera.lookAt(0, 0.5, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 2));
+const lit = (c) => new THREE.MeshStandardMaterial({ color: c });
+const add = (name, obj) => { obj.name = name; scene.add(obj); return obj; };
+
+add("Sky", new THREE.Mesh(new THREE.SphereGeometry(80, 32, 16), new THREE.MeshBasicMaterial({ color: 0x223355, side: THREE.BackSide })));
+add("Floor", new THREE.Mesh(new THREE.PlaneGeometry(20, 20), lit(0x556b2f))).rotation.x = -Math.PI / 2;
+add("Box", new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), lit(0xff7f50))).position.set(-2, 0.6, 0);
+const glow = add("Glow", new THREE.Mesh(new THREE.SphereGeometry(1.1, 32, 16), new THREE.MeshBasicMaterial({ color: 0x88ccff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })));
+glow.position.set(-2, 0.7, 1.2);
+add("Wall", new THREE.Mesh(new THREE.BoxGeometry(3, 2.5, 0.3), lit(0x999999))).position.set(2.2, 1.25, 1);
+add("Covered", new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), lit(0xff0000))).position.set(2.2, 0.5, -1);
+add("Hidden", new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), lit(0x00ff00))).visible = false;
+const coins = add("Coins", new THREE.Group()); coins.visible = false;
+const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 24), lit(0xffd700)); coin.name = "Coin"; coins.add(coin);
+add("Behind", new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), lit(0x0000ff))).position.set(0, 1, 15);
+add("FarLeft", new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), lit(0xff00ff))).position.set(-30, 1, 0);
+add("Zero", new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), lit(0x00ffff))).scale.set(0, 0, 0);
+
+const trees = add("Trees", new THREE.InstancedMesh(new THREE.ConeGeometry(0.3, 1.2, 8), lit(0x2e8b57), 40));
+const m = new THREE.Matrix4();
+for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; m.makeTranslation(Math.cos(a) * 7, 0.6, Math.sin(a) * 7 - 2); trees.setMatrixAt(i, m); trees.setColorAt(i, new THREE.Color(Math.random(), 0.6, 0.3)); }
+
+// skinned mesh whose bone moves it away from its bind pose
+const geo = new THREE.CylinderGeometry(0.15, 0.15, 2, 8, 4); geo.translate(0, 1, 0);
+const pos = geo.attributes.position, idx = [], wts = [];
+for (let i = 0; i < pos.count; i++) { const top = pos.getY(i) > 1 ? 1 : 0; idx.push(top, 0, 0, 0); wts.push(1, 0, 0, 0); }
+geo.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(idx, 4));
+geo.setAttribute("skinWeight", new THREE.Float32BufferAttribute(wts, 4));
+const b0 = new THREE.Bone(), b1 = new THREE.Bone(); b1.position.y = 1; b0.add(b1);
+const arm = add("Arm", new THREE.SkinnedMesh(geo, lit(0xdddddd)));
+arm.add(b0); arm.bind(new THREE.Skeleton([b0, b1])); arm.position.set(0.3, 0, 2);
+b1.position.set(1.5, 1, 0);
+
+const sprite = add("Marker", new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xffff00 })));
+sprite.position.set(0, 3, 0); sprite.scale.set(0.6, 0.6, 1);
+const sp = []; for (let i = 0; i < 300; i++) sp.push((Math.random() - 0.5) * 60, 15 + Math.random() * 20, -30 - Math.random() * 10);
+add("Stars", new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(sp, 3)), new THREE.PointsMaterial({ size: 0.3 })));
+
+renderer.setAnimationLoop((t) => { scene.getObjectByName("Box").rotation.y = t / 1000; renderer.render(scene, camera); });
+</script></body></html>

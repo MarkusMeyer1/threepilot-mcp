@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@{{THREE}}/build/three.module.js", "three/addons/": "https://unpkg.com/three@{{THREE}}/examples/jsm/" } }</script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #87b5e0; font-family: system-ui, -apple-system, sans-serif; user-select: none; }
+  canvas { display: block; touch-action: none; }
+  .hud { position: fixed; top: 16px; left: 16px; color: #fff; font-weight: 700; font-size: 20px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+  .touch { position: fixed; bottom: 24px; display: none; gap: 12px; }
+  .touch button { width: 64px; height: 64px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.35); color: #fff; font-size: 24px; }
+  .touch.left { left: 24px; } .touch.right { right: 24px; }
+  @media (pointer: coarse) { .touch { display: flex; } }
+</style>
+</head>
+<body>
+<!-- Platformer starter: arrows or A/D to move, Space or W to jump, touch buttons on phones. Collect every coin. -->
+<div class="hud" id="hud">Coins: 0</div>
+<div class="touch left"><button data-key="ArrowLeft" aria-label="Left">◀</button><button data-key="ArrowRight" aria-label="Right">▶</button></div>
+<div class="touch right"><button data-key="Space" aria-label="Jump">▲</button></div>
+<script type="module">
+import * as THREE from 'three';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87b5e0);
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x557755, 1.5));
+const sun = new THREE.DirectionalLight(0xffffff, 2);
+sun.position.set(5, 12, 6);
+sun.castShadow = true;
+sun.shadow.camera.left = sun.shadow.camera.bottom = -20;
+sun.shadow.camera.right = sun.shadow.camera.top = 20;
+scene.add(sun, sun.target);
+
+// ---- Level: solid boxes [x, y, z, width, height, depth] ----
+const LEVEL = [
+  [0, -0.5, 0, 24, 1, 6], [6, 1.2, 0, 3, 0.5, 3], [10.5, 2.6, 0, 3, 0.5, 3], [-6, 1.5, 0, 4, 0.5, 3], [-10.5, 3, 0, 3, 0.5, 3],
+];
+const solids = [];
+const groundMat = new THREE.MeshStandardMaterial({ color: 0x5c9e4f });
+const platformMat = new THREE.MeshStandardMaterial({ color: 0xb98a5e });
+LEVEL.forEach(([x, y, z, w, h, d], i) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), i === 0 ? groundMat : platformMat);
+  m.name = i === 0 ? 'Ground' : `Platform ${i}`;
+  m.position.set(x, y, z);
+  m.receiveShadow = true;
+  scene.add(m);
+  solids.push(m);
+});
+
+// Axis-aligned collision boxes from the meshes. Also ready for a physics engine, see rapierColliders().
+const colliders = solids.map(m => ({ name: m.name, box: new THREE.Box3().setFromObject(m) }));
+/** Colliders as Rapier cuboids: RAPIER.ColliderDesc.cuboid(...halfExtents).setTranslation(...translation). Same numbers work for cannon-es (Box(halfExtents)). */
+function rapierColliders() {
+  return colliders.map(({ name, box }) => {
+    const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+    return { name, shape: 'cuboid', halfExtents: s.toArray(), translation: c.toArray() };
+  });
+}
+
+// ---- Player ----
+const SIZE = new THREE.Vector3(0.8, 1.2, 0.8);
+const player = new THREE.Mesh(new THREE.BoxGeometry(SIZE.x, SIZE.y, SIZE.z), new THREE.MeshStandardMaterial({ color: 0xff7a45 }));
+player.name = 'Player';
+player.castShadow = true;
+scene.add(player);
+const START = new THREE.Vector3(0, 1, 0);
+const vel = new THREE.Vector3();
+let onGround = false;
+
+// ---- Coins ----
+const coinGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.1, 24).rotateX(Math.PI / 2);
+const coinMat = new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0x6b4a00, roughness: 0.35 });
+const coins = [[3, 1], [6, 2.4], [10.5, 3.8], [-6, 2.7], [-10.5, 4.2]].map(([x, y], i) => {
+  const c = new THREE.Mesh(coinGeo, coinMat);
+  c.name = `Coin ${i + 1}`;
+  c.position.set(x, y, 0);
+  c.castShadow = true;
+  scene.add(c);
+  return c;
+});
+let score = 0;
+const hud = document.getElementById('hud');
+
+// ---- Input: keyboard and touch buttons write into one key map ----
+const keys = {};
+const GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space', 'KeyA', 'KeyD', 'KeyW'];
+addEventListener('keydown', e => { if (GAME_KEYS.includes(e.code)) { e.preventDefault(); keys[e.code] = true; } }); // preventDefault: Space and arrows must not scroll the page
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+for (const b of document.querySelectorAll('.touch button')) {
+  b.addEventListener('pointerdown', e => { e.preventDefault(); keys[b.dataset.key] = true; });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { keys[b.dataset.key] = false; });
+}
+
+// ---- Physics: fixed 60 Hz steps, so the game plays the same at any frame rate ----
+const STEP = 1 / 60, SPEED = 6, JUMP = 11, GRAVITY = -30;
+const pbox = new THREE.Box3();
+function overlaps() {
+  pbox.setFromCenterAndSize(player.position, SIZE);
+  return colliders.find(c => c.box.intersectsBox(pbox));
+}
+function moveAxis(axis, amount) {
+  player.position[axis] += amount;
+  const hit = overlaps();
+  if (!hit) return false;
+  const half = SIZE[axis] / 2;
+  player.position[axis] = amount > 0 ? hit.box.min[axis] - half - 1e-4 : hit.box.max[axis] + half + 1e-4;
+  return true;
+}
+function step() {
+  const dir = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
+  vel.x = dir * SPEED;
+  if ((keys.Space || keys.ArrowUp || keys.KeyW) && onGround) { vel.y = JUMP; onGround = false; }
+  vel.y += GRAVITY * STEP;
+  moveAxis('x', vel.x * STEP);
+  const falling = vel.y < 0;
+  if (moveAxis('y', vel.y * STEP)) { if (falling) onGround = true; vel.y = 0; } else onGround = false;
+  if (player.position.y < -10) { player.position.copy(START); vel.set(0, 0, 0); } // fell off: start again
+  for (const c of coins) {
+    if (c.visible && c.position.distanceTo(player.position) < 0.8) { c.visible = false; score++; }
+  }
+  hud.textContent = score === coins.length ? 'All coins! You win.' : `Coins: ${score}`;
+}
+
+function reset() {
+  player.position.copy(START);
+  vel.set(0, 0, 0);
+  score = 0;
+  for (const c of coins) c.visible = true;
+}
+reset();
+
+// State for tests and tools: window.game.score, window.game.player, ...
+window.game = {
+  get score() { return score; }, get coins() { return coins.length; }, get onGround() { return onGround; },
+  get player() { return { x: +player.position.x.toFixed(3), y: +player.position.y.toFixed(3) }; },
+  reset, rapierColliders,
+};
+
+// Tall screens (phones held upright) see less to the sides: the camera moves back so at least
+// VIEW_HALF_WIDTH units are visible left and right of the player.
+const VIEW_HALF_WIDTH = 6;
+const CAM_OFFSET = new THREE.Vector3(0, 2.5, 11);
+function resize() {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+  CAM_OFFSET.z = Math.max(11, VIEW_HALF_WIDTH / (Math.tan(halfFov) * camera.aspect));
+}
+addEventListener('resize', resize);
+resize();
+
+const timer = new THREE.Timer();
+timer.connect(document);
+let acc = 0;
+const camTarget = new THREE.Vector3(), camGoal = new THREE.Vector3();
+renderer.setAnimationLoop(time => {
+  timer.update(time);
+  acc = Math.min(acc + timer.getDelta(), 0.25); // never try to catch up more than a quarter second
+  while (acc >= STEP) { step(); acc -= STEP; }
+  for (const c of coins) c.rotation.y = timer.getElapsed() * 3;
+  camTarget.set(player.position.x, Math.max(2, player.position.y + 1.5), 0);
+  camera.position.lerp(camGoal.copy(camTarget).add(CAM_OFFSET), 0.1);
+  camera.lookAt(camTarget);
+  sun.position.set(player.position.x + 5, 12, 6);
+  sun.target.position.set(player.position.x, 0, 0);
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

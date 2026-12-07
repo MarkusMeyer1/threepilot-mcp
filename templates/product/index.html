@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@{{THREE}}/build/three.module.js", "three/addons/": "https://unpkg.com/three@{{THREE}}/examples/jsm/" } }</script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #e9ebef; font-family: system-ui, -apple-system, sans-serif; }
+  canvas { display: block; }
+  .swatches { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; gap: 10px; }
+  .swatches button { width: 36px; height: 36px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); cursor: pointer; }
+  .swatches button[aria-pressed="true"] { outline: 2px solid #111; }
+</style>
+</head>
+<body>
+<!-- Product viewer: turntable, drag to rotate, colour options. Put your model's path in MODEL_URL. -->
+<div class="swatches" role="group" aria-label="Colour">
+  <button data-color="#d94f30" aria-label="Red" aria-pressed="true" style="background:#d94f30"></button>
+  <button data-color="#2f6fd6" aria-label="Blue" aria-pressed="false" style="background:#2f6fd6"></button>
+  <button data-color="#2b2b2b" aria-label="Black" aria-pressed="false" style="background:#2b2b2b"></button>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+const MODEL_URL = ''; // e.g. 'models/product.glb'. Empty: a placeholder bottle is shown.
+const COLOR_PART = 'Body'; // name of the mesh the colour buttons change
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.NeutralToneMapping; // keeps product colours true
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe9ebef);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; // soft studio light, no file needed
+
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.05, 100);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.5;
+controls.addEventListener('start', () => { controls.autoRotate = false; }); // stop the turntable once the visitor takes over
+
+const light = new THREE.DirectionalLight(0xffffff, 1.5);
+light.position.set(2, 5, 3);
+light.castShadow = true;
+light.shadow.mapSize.set(1024, 1024);
+scene.add(light);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.ShadowMaterial({ opacity: 0.18 }));
+floor.name = 'Shadow catcher';
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const product = new THREE.Group();
+product.name = 'Product';
+scene.add(product);
+
+function placeholder() {
+  const profile = [[0, 0], [0.42, 0], [0.45, 0.05], [0.45, 1.1], [0.3, 1.35], [0.16, 1.45], [0.16, 1.62], [0, 1.62]].map(([x, y]) => new THREE.Vector2(x, y));
+  const body = new THREE.Mesh(new THREE.LatheGeometry(profile, 64), new THREE.MeshPhysicalMaterial({ color: 0xd94f30, roughness: 0.25, clearcoat: 1 }));
+  body.name = 'Body';
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.22, 48), new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 1, roughness: 0.3 }));
+  cap.name = 'Cap';
+  cap.position.y = 1.7;
+  for (const m of [body, cap]) { m.castShadow = true; product.add(m); }
+}
+
+// Fit the camera to whatever is in `product`, so any model size works.
+function frame() {
+  const box = new THREE.Box3().setFromObject(product);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  product.position.y -= box.min.y; // stand on the floor
+  center.y -= box.min.y;
+  const radius = size.length() / 2;
+  const dist = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.15;
+  camera.position.set(center.x + dist * 0.6, center.y + dist * 0.35, center.z + dist * 0.75);
+  camera.near = dist / 100;
+  camera.far = dist * 10;
+  camera.updateProjectionMatrix();
+  controls.target.copy(center);
+  controls.minDistance = radius * 1.2;
+  controls.maxDistance = dist * 3;
+}
+
+if (MODEL_URL) {
+  // reads compressed models too (threepilot assets optimize writes Draco)
+  const draco = new DRACOLoader().setDecoderPath('https://unpkg.com/three@{{THREE}}/examples/jsm/libs/draco/gltf/');
+  new GLTFLoader().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder).load(MODEL_URL, gltf => {
+    gltf.scene.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    product.add(gltf.scene);
+    frame();
+  }, undefined, err => { console.error(`Could not load ${MODEL_URL}:`, err); placeholder(); frame(); });
+} else {
+  placeholder();
+  frame();
+}
+
+for (const button of document.querySelectorAll('.swatches button')) {
+  button.addEventListener('click', () => {
+    const part = product.getObjectByName(COLOR_PART);
+    if (part) part.material.color.set(button.dataset.color);
+    for (const b of document.querySelectorAll('.swatches button')) b.setAttribute('aria-pressed', String(b === button));
+  });
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@{{THREE}}/build/three.module.js", "three/addons/": "https://unpkg.com/three@{{THREE}}/examples/jsm/" } }</script>
+<style>
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0e1116; color: #f3f4f6; }
+  .hero { position: relative; min-height: 100svh; display: grid; align-items: center; overflow: hidden; }
+  .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .hero .copy { position: relative; padding: 8vw; max-width: 40rem; pointer-events: none; }
+  @media (max-aspect-ratio: 6/5) { .hero { align-items: start; } .hero .copy { padding-top: 12vw; } } /* tall screens: text on top, shape below */
+  .hero h1 { font-size: clamp(2.2rem, 6vw, 4.5rem); line-height: 1.05; margin: 0 0 1rem; }
+  .hero p { font-size: 1.15rem; opacity: 0.8; margin: 0 0 2rem; }
+  .hero a { pointer-events: auto; display: inline-block; padding: 0.8rem 1.4rem; background: #ff7a45; color: #111; border-radius: 999px; text-decoration: none; font-weight: 600; }
+  .next { padding: 6rem 8vw; }
+  @media (max-width: 700px) { .hero { align-items: start; } }
+</style>
+</head>
+<body>
+<!-- A hero section: drop the <section>, the <style> rules and the <script> into any page (Webflow, Framer, WordPress: custom code block). -->
+<section class="hero" id="hero">
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <div class="copy">
+    <h1>Your headline here</h1>
+    <p>One sentence about what you offer.</p>
+    <a href="#next">Get started</a>
+  </div>
+</section>
+<section class="next" id="next">
+  <h2>Next section</h2>
+  <p>Regular page content continues here.</p>
+</section>
+<script type="module">
+import * as THREE from 'three';
+
+const section = document.getElementById('hero');
+const canvas = document.getElementById('hero-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); // transparent: the page background shows through
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+camera.position.set(0, 0, 9);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x223344, 1.2));
+const key = new THREE.DirectionalLight(0xffffff, 3);
+key.position.set(3, 4, 5);
+scene.add(key);
+
+const shape = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 1), new THREE.MeshStandardMaterial({ color: 0xff7a45, flatShading: true, roughness: 0.4 }));
+shape.name = 'Hero shape';
+scene.add(shape);
+
+// The canvas follows the size of its section, not the window.
+function resize() {
+  const w = section.clientWidth, h = section.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  // What the camera sees at the shape's distance, in world units: the shape is placed and sized to fit its half.
+  const viewH = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), viewW = viewH * camera.aspect;
+  const size = 3.2; // the shape's diameter
+  if (camera.aspect > 1.2) { // wide: right half, beside the text
+    shape.position.set(viewW / 4, 0, 0);
+    shape.scale.setScalar(Math.min(1, (viewW / 2) * 0.8 / size, viewH * 0.75 / size));
+  } else { // tall (phones, tablets): lower half, under the text
+    shape.position.set(0, -viewH / 4, 0);
+    shape.scale.setScalar(Math.min(1, viewW * 0.8 / size, (viewH / 2) * 0.8 / size));
+  }
+}
+new ResizeObserver(resize).observe(section);
+resize();
+
+let pointerX = 0, pointerY = 0;
+section.addEventListener('pointermove', e => {
+  const r = section.getBoundingClientRect();
+  pointerX = (e.clientX - r.left) / r.width - 0.5;
+  pointerY = (e.clientY - r.top) / r.height - 0.5;
+});
+
+// Respect "reduce motion" and stop drawing while the section is scrolled away (saves battery).
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let onScreen = true;
+new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; }).observe(section);
+
+const timer = new THREE.Timer();
+timer.connect(document);
+renderer.setAnimationLoop(time => {
+  if (!onScreen) return;
+  timer.update(time);
+  const t = reduceMotion.matches ? 0 : timer.getElapsed();
+  shape.rotation.set(t * 0.25 + pointerY * 0.4, t * 0.35 + pointerX * 0.6, 0);
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
