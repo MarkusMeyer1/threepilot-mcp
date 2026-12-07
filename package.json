@@ -32,6 +32,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "prepublishOnly": "npm run build",
     "test": "npm run build && node test/e2e.mjs"
   },
   "keywords": [
