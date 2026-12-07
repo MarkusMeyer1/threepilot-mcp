@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.MarkusMeyer1/threepilot-mcp",
   "title": "threepilot",
-  "description": "three.js for coding agents: see, test, measure and export 3D scenes (PNG, MP4, GIF, one HTML)",
+  "description": "Build three.js games, product viewers and 3D sites with your coding agent; export MP4, GIF, HTML",
   "repository": {
     "url": "https://github.com/MarkusMeyer1/threepilot-mcp",
     "source": "github"

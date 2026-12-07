@@ -1,27 +1,31 @@
-# threepilot-mcp: a three.js MCP server for coding agents
+# threepilot: build three.js with your AI coding agent
 
-**threepilot is a three.js MCP server and command line that lets AI coding agents (Claude Code, Cursor, Codex, VS Code Copilot, Gemini CLI, Windsurf, local models) build, see, test and export three.js and WebGL scenes.** Games, website heroes and scroll scenes, product viewers, 3D logos, generative art and social-media loops. Your agent writes the code; threepilot shows it what the page really draws, plays it, measures it, finds free CC0 3D assets, converts models to glTF, and turns the result into a PNG, MP4, GIF, embed code or one offline HTML file.
+**Build three.js games, product viewers, 3D websites and motion loops by describing them to your coding agent** (Claude Code, Cursor, Codex, VS Code Copilot, Gemini CLI, Windsurf or a local model). threepilot is the MCP server that gives your agent what it needs to get there: working starters, free CC0 3D models, the right three.js API for your version, eyes on the result, and export to MP4, GIF, PNG or one HTML file you can send to anyone.
 
 <p align="center"><img src="media/before-after.png" width="860" alt="Left: the page an agent wrote first, a black frame, with threepilot's answer: FAIL, 100% one colour, no lights for lit materials, sRGBEncoding no longer exists. Right: the fixed page, a vintage film camera lit by a studio HDRI, with the answer OK, issues none."></p>
 <p align="center"><sub>Real output from <code>open</code> and <code>lint</code>. Model <a href="https://polyhaven.com/a/vintage_video_camera">Vintage Video Camera</a> by James Ray Cock and Jenelle van Heerden, HDRI <a href="https://polyhaven.com/a/studio_small_09">Studio Small 09</a> by Sergej Majboroda, both CC0 from Poly Haven.</sub></p>
 
 <p align="center"><a href="https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522threepilot-mcp%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522threepilot-mcp%2522%255D%257D"><img src="https://img.shields.io/badge/VS_Code-Install_threepilot-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white" alt="Install in VS Code"></a> <a href="https://insiders.vscode.dev/redirect?url=vscode-insiders%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522threepilot-mcp%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522threepilot-mcp%2522%255D%257D"><img src="https://img.shields.io/badge/VS_Code_Insiders-Install_threepilot-24bfa5?style=flat-square&logo=visualstudiocode&logoColor=white" alt="Install in VS Code Insiders"></a> <a href="https://cursor.com/en/install-mcp?name=threepilot-mcp&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInRocmVlcGlsb3QtbWNwIl19"><img src="https://cursor.com/deeplink/mcp-install-dark.svg" height="20" alt="Install in Cursor"></a></p>
 
-- **For people who describe instead of code.** Tell your agent what you want; threepilot gives it working starters, the right three.js API for your version, and eyes on the result.
-- **Works with any model.** Every answer is plain text first (OK or FAIL, what is on screen, what is wrong and how to fix it), with a screenshot as an extra. Models that cannot read images, and small local models, can use it too.
-- **No setup, offline.** Uses the Chrome or Edge already on your computer, or downloads a small headless Chromium once. three.js from a CDN is served from a local copy. No account, no API key, no telemetry.
-- **Uses what you have, needs nothing.** Blender and macOS Object Capture are used when present; everything else works without them. No ffmpeg.
+## What you can make
 
-## What you can ask your agent
-
-| You are | Ask for | threepilot helps with |
+| You are | Ask your agent | What you get |
 |---|---|---|
-| Web designer | "A 3D hero for my landing page that follows the mouse and works on phones" | `create hero`, `look` on desktop, phone and tablet, `export embed` for Webflow, Framer, WordPress or React |
-| Game maker | "A small platformer with coins, keyboard and touch controls" | `create game`, `interact` to play it and keep the moves as a test, `export itch` |
-| 3D artist | "Put my FBX chair in a product viewer and make it load fast" | `assets convert` and `optimize`, `create product`, `perf` |
-| Motion designer | "A 4-second seamless loop in 9:16 for Reels" | `create motion`, `export mp4` with a loop check, transparent WebM or PNG sequence |
-| Creative coder | "A generative poster I can print at A3" | `create poster`, `export png` at 4x |
-| Brand designer | "Turn our logo into a 3D object for the website" | `assets convert` from SVG, PNG or JPG |
+| Web designer | "A 3D hero for my landing page that follows the mouse and works on phones" | A hero section checked on desktop, phone and tablet, with embed code for Webflow, Framer, WordPress or React |
+| Game maker | "A small platformer with coins, keyboard and touch controls" | A playable game your agent has play-tested, zipped for itch.io |
+| 3D artist | "Put my FBX chair in a product viewer and make it load fast" | Your model converted to glTF and compressed, in a viewer that loads fast on phones |
+| Motion designer | "A 4-second seamless loop in 9:16 for Reels" | An MP4 that loops without a seam, or a transparent WebM or PNG sequence |
+| Creative coder | "A generative poster I can print at A3" | A PNG at print resolution |
+| Brand designer | "Turn our logo into a 3D object for the website" | Your SVG, PNG or JPG logo as a 3D model |
+
+## How it helps your agent
+
+- **Starts from code that works:** templates for 3D scenes, games, website heroes, scroll scenes, product viewers, motion loops, posters, Vite and React Three Fiber.
+- **Writes three.js for your version:** API, official examples and upgrade notes come from the three.js your project uses, so the agent does not write outdated code.
+- **Sees and tests the result:** opens the page in a real browser, tells the agent in plain text what is on screen and what is wrong, plays it with keyboard, mouse and touch, and measures speed on desktop and phone.
+- **Hands you a finished file:** MP4, GIF, PNG, one offline HTML file, embed code for a website or an itch.io zip.
+
+No account, no API key, no telemetry. Works offline with the Chrome or Edge already on your computer. Any model works, including ones that cannot read images: every answer is text first, with a screenshot as an extra.
 
 ## Install in your agent
 
