@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { Input, BufferSource, ALL_FORMATS } from 'mediabunny';
@@ -180,7 +180,7 @@ const jsx = fs.existsSync(path.join(tmp, 'embed/Scene3D.jsx')) ? fs.readFileSync
 let jsxOk = false; try { parseJs(jsx, { sourceType: 'module', plugins: ['jsx'] }); jsxOk = true; } catch {}
 check('export: embed folder (page, poster, snippet, React, web component) with reduced motion', ['good.html', 'poster.png', 'embed.html', 'Scene3D.jsx', 'scene-3d.js'].every(f => fs.existsSync(path.join(tmp, 'embed', f))) && jsxOk && /prefers-reduced-motion/.test(fs.readFileSync(path.join(tmp, 'embed/embed.html'), 'utf8')), (X9.content[0]?.text ?? '').split('\n')[0]);
 const X10 = await client.callTool({ name: 'export', arguments: { target: 'test/fixtures/good.html', format: 'itch', out: path.join(tmp, 'game.zip') } });
-const { unzip } = await import(path.join(root, 'dist/zip.js'));
+const { unzip } = await import(pathToFileURL(path.join(root, 'dist/zip.js')).href);
 const itch = fs.existsSync(path.join(tmp, 'game.zip')) ? unzip(fs.readFileSync(path.join(tmp, 'game.zip'))) : [];
 check('export: itch.io zip holds index.html', itch.length === 1 && itch[0].name === 'index.html' && /itch\.io/.test(X10.content[0]?.text ?? ''));
 
@@ -294,7 +294,7 @@ await client.callTool({ name: 'open', arguments: { target: 'test/fixtures/heavy.
 const pf = await client.callTool({ name: 'perf', arguments: {} });
 const pt = pf.content[0]?.text ?? '';
 fs.rmSync(bigModel);
-check('perf: frame time with the GPU, draw calls and triangles', /frame time: [\d.]+ ms with the GPU/.test(pt) && /per frame: \d+ draw call/.test(pt) && /3\.68 M triangles/.test(pt), pt.split('\n').slice(2, 4).join(' | '));
+check('perf: frame time with the GPU, draw calls and triangles', /frame time: [\d.]+ ms with the GPU/.test(pt) && /per frame: \d+ draw call/.test(pt) && /3\.68 M triangles/.test(pt), pt.split('\n').slice(0, 6).join(' | ').slice(0, 900));
 check('perf: over the desktop rules of thumb (draw calls, triangles)', /over the desktop rules of thumb:\n- \d+ draw calls/.test(pt) && /- 3\.68 M triangles \(rule of thumb/.test(pt));
 check('perf: finds the geometry leak', /Geometries in GPU memory grew from \d+ to \d+/.test(pt));
 check('perf: 4096 texture is 64 MB on the GPU', /Albedo 4k 4096x4096 · 64\.0 MB/.test(pt));
@@ -317,7 +317,9 @@ check('create: lists the templates', ['scene', 'hero', 'scroll', 'product', 'gam
 for (const t of ['scene', 'hero', 'scroll', 'product', 'game', 'motion', 'poster']) {
   const c = await call('create', { template: t, dir: made, file: `${t}.html` });
   const o = c.isError ? { text: c.text } : await call('open', { target: path.join(made, `${t}.html`), root: made, screenshot: false });
-  check(`create ${t}: opens with OK and no hints of trouble`, o.text.startsWith('OK') && !/issues:\n-/.test(o.text) && (t === 'poster' || !/hints:/.test(o.text)), o.text.split('\n').filter(l => /^(OK|FAIL)|^- /.test(l)).slice(0, 3).join(' | '));
+  // a slow-rendering note (machines without a GPU) is about the machine, not the template
+  const hints = (o.text.split('\nhints:\n')[1] ?? '').split('\n').filter(l => l.startsWith('- ') && !/renders slowly here/.test(l));
+  check(`create ${t}: opens with OK and no hints of trouble`, o.text.startsWith('OK') && !/issues:\n-/.test(o.text) && (t === 'poster' || hints.length === 0), o.text.split('\n').filter(l => /^(OK|FAIL)|^- /.test(l)).slice(0, 3).join(' | '));
 }
 const g1 = await call('interact', { target: path.join(made, 'game.html'), steps: [{ press: 'ArrowRight', frames: 40 }, { check: 'game.score > 0' }, { check: 'game.rapierColliders().length === 5 && game.rapierColliders()[0].shape === "cuboid"' }] });
 check('create game: walking right collects a coin; colliders are Rapier-ready', /result: PASS · 2 of 2/.test(g1.text) && !/also scrolled/.test(g1.text), g1.text.split('\n').filter(l => / FAIL | ERROR /.test(l)).join(' | '));

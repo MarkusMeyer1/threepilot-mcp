@@ -55,11 +55,14 @@ function fromEnv(): Candidate | null {
   return { name: path.basename(v), options: { executablePath: v } };
 }
 
+let lastLaunchError = '';
+
 async function tryLaunch(c: Candidate): Promise<BrowserHandle | null> {
   try {
     const browser = await chromium.launch({ headless: true, args: ARGS, ...c.options });
     return { browser, name: c.name, version: browser.version() };
-  } catch {
+  } catch (e) {
+    lastLaunchError = String((e as Error)?.message ?? e).split('\n')[0]!.slice(0, 300);
     return null;
   }
 }
@@ -79,9 +82,11 @@ let current: Promise<BrowserHandle> | null = null;
 async function launch(): Promise<BrowserHandle> {
   const forced = fromEnv();
   if (forced) {
-    const h = await tryLaunch(forced);
+    let h = await tryLaunch(forced);
+    // THREEPILOT_BROWSER=chromium asks for the headless shell: download it once if it is missing
+    if (!h && process.env['THREEPILOT_BROWSER'] === 'chromium') { await installHeadlessShell(); h = await tryLaunch(forced); }
     if (h) return h;
-    throw new Error(`THREEPILOT_BROWSER=${process.env['THREEPILOT_BROWSER']} could not be launched`);
+    throw new Error(`THREEPILOT_BROWSER=${process.env['THREEPILOT_BROWSER']} could not be launched: ${lastLaunchError}`);
   }
   for (const c of localCandidates()) {
     const h = await tryLaunch(c);
@@ -93,7 +98,7 @@ async function launch(): Promise<BrowserHandle> {
   await installHeadlessShell();
   const installed = await tryLaunch(shell);
   if (installed) return installed;
-  throw new Error('No browser could be launched. Install Google Chrome, or set THREEPILOT_BROWSER to a Chromium-based browser path.');
+  throw new Error(`No browser could be launched (${lastLaunchError}). Install Google Chrome, or set THREEPILOT_BROWSER to a Chromium-based browser path.`);
 }
 
 /** One shared browser per process; relaunched if it was closed or crashed. */
