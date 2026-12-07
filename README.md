@@ -2,8 +2,8 @@
 
 **Build three.js games, product viewers, 3D websites and motion loops by describing them to your coding agent** (Claude Code, Cursor, Codex, VS Code Copilot, Gemini CLI, Windsurf or a local model). threepilot is the MCP server that gives your agent what it needs to get there: working starters, free CC0 3D models, the right three.js API for your version, eyes on the result, and export to MP4, GIF, PNG or one HTML file you can send to anyone.
 
-<p align="center"><img src="media/showcase.gif" width="100%" alt="A rainy cyberpunk city flythrough, made by a coding agent with threepilot"></p>
-<p align="center"><sub>Made by a coding agent with threepilot: code only, no outside models or textures, checked and exported to GIF and MP4 with threepilot. <a href="examples/showcase/index.html">Source</a></sub></p>
+<p align="center"><img src="media/game.gif" width="100%" alt="A robot shoots its way through jungle ruins and shoves a crate off the path, made by a coding agent with threepilot"></p>
+<p align="center"><sub>A gameplay moment made by a coding agent with threepilot: code only, no outside models or textures, checked and exported to GIF and MP4 with threepilot. <a href="examples/game/index.html">Source</a></sub></p>
 
 <p align="center"><a href="https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522threepilot-mcp%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522threepilot-mcp%2522%255D%257D"><img src="https://img.shields.io/badge/VS_Code-Install_threepilot-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white" alt="Install in VS Code"></a> <a href="https://insiders.vscode.dev/redirect?url=vscode-insiders%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522threepilot-mcp%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522threepilot-mcp%2522%255D%257D"><img src="https://img.shields.io/badge/VS_Code_Insiders-Install_threepilot-24bfa5?style=flat-square&logo=visualstudiocode&logoColor=white" alt="Install in VS Code Insiders"></a> <a href="https://cursor.com/en/install-mcp?name=threepilot-mcp&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInRocmVlcGlsb3QtbWNwIl19"><img src="https://cursor.com/deeplink/mcp-install-dark.svg" height="20" alt="Install in Cursor"></a></p>
 
@@ -17,6 +17,8 @@
 | Motion designer | "A 4-second seamless loop in 9:16 for Reels" | An MP4 that loops without a seam, or a transparent WebM or PNG sequence |
 | Creative coder | "A generative poster I can print at A3" | A PNG at print resolution |
 | Brand designer | "Turn our logo into a 3D object for the website" | Your SVG, PNG or JPG logo as a 3D model |
+
+<p align="center"><img src="media/city.gif" width="480" alt="A rainy cyberpunk city flythrough, made by a coding agent with threepilot"><br><sub>A seamless 15-second motion loop, made and exported the same way. <a href="examples/city/index.html">Source</a></sub></p>
 
 ## How it helps your agent
 
