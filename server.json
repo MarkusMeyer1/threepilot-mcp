@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.MarkusMeyer1/threepilot-mcp",
+  "title": "threepilot",
+  "description": "three.js for coding agents: see, test, measure and export 3D scenes (PNG, MP4, GIF, one HTML)",
+  "repository": {
+    "url": "https://github.com/MarkusMeyer1/threepilot-mcp",
+    "source": "github"
+  },
+  "version": "0.0.2",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "threepilot-mcp",
+      "version": "0.0.2",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
