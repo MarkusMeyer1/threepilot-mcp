@@ -4,6 +4,15 @@
   "description": "three.js MCP server and CLI for AI coding agents (Claude Code, Cursor, Codex, Copilot): see, test and export 3D scenes as PNG, MP4, GIF or one HTML file. No setup, no ffmpeg, offline.",
   "type": "module",
   "license": "MIT",
+  "author": "MarkusMeyer",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MarkusMeyer1/threepilot-mcp.git"
+  },
+  "homepage": "https://github.com/MarkusMeyer1/threepilot-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/MarkusMeyer1/threepilot-mcp/issues"
+  },
   "bin": {
     "threepilot-mcp": "dist/cli.js",
     "threepilot": "dist/cli.js"
