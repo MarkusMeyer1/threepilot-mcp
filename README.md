@@ -1,6 +1,6 @@
 # threepilot: build three.js with your AI coding agent
 
-**Build three.js games, product viewers, 3D websites and motion loops by describing them to your coding agent** (Claude Code, Cursor, Codex, VS Code Copilot, Gemini CLI, Windsurf or a local model). threepilot is the MCP server that gives your agent what it needs to get there: working starters, free CC0 3D models, the right three.js API for your version, eyes on the result, and export to MP4, GIF, PNG or one HTML file you can send to anyone.
+**Build three.js games, product viewers, 3D websites and motion loops (WebGL or WebGPU) by describing them to your coding agent** (Claude Code, Cursor, Codex, VS Code Copilot, Gemini CLI, Windsurf or a local model). threepilot is the MCP server that gives your agent what it needs to get there: working starters, free CC0 3D models, the right three.js API for your version, eyes on the result, and export to MP4, GIF, PNG or one HTML file you can send to anyone.
 
 <p align="center"><img src="media/game.gif" width="100%" alt="A robot shoots its way through jungle ruins and shoves a crate off the path, made by a coding agent with threepilot"></p>
 <p align="center"><sub>A gameplay moment made by a coding agent with threepilot: code only, no outside models or textures, checked and exported to GIF and MP4 with threepilot. <a href="examples/game/index.html">Source</a></sub></p>
