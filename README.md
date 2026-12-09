@@ -128,6 +128,7 @@ hints:
 
 - Time is virtual: the page's clock only moves when threepilot steps it, so slow machines give the same frames as fast ones, and the same page gives the same picture every run (Math.random is seeded).
 - The scene is read through the `__THREE_DEVTOOLS__` hook that three.js already calls, so your page needs no changes.
+- Works with both WebGLRenderer and WebGPURenderer (including TSL node materials): open, look, perf, export, lint and docs all handle WebGPU pages.
 - The three.js API index is built from the three.js installed in your project (or the bundled copy), so answers match your version.
 - Video is encoded inside the browser with WebCodecs and written as MP4 or WebM by [Mediabunny](https://github.com/Vanilagy/mediabunny); GIFs by [gifenc](https://github.com/mattdesl/gifenc).
 - The single HTML file keeps every script, model and texture the page loaded, inlined, and is checked by opening it alone with the network off.
