@@ -1,6 +1,6 @@
 # threepilot: build three.js with your AI coding agent
 
-**Build three.js games, product viewers, 3D websites and motion loops (WebGL or WebGPU) by describing them to your coding agent** (Claude Code, Cursor, Codex, VS Code Copilot, Gemini CLI, Windsurf or a local model). threepilot is the MCP server that gives your agent what it needs to get there: working starters, free CC0 3D models, the right three.js API for your version, eyes on the result, and export to MP4, GIF, PNG or one HTML file you can send to anyone.
+**Build three.js games, product viewers, 3D websites and motion loops (WebGL or WebGPU) by describing them to your coding agent** (Claude Code, Cursor, Codex, VS Code Copilot, Gemini CLI, Windsurf or a local model). threepilot is the MCP server that gives your agent what it needs to get there: working starters, the right three.js API for your version, eyes on the result, your own models and logos turned into 3D, and export to MP4, GIF, PNG or one HTML file you can send to anyone.
 
 <p align="center"><img src="media/game.gif" width="100%" alt="A robot shoots its way through jungle ruins and shoves a crate off the path, made by a coding agent with threepilot"></p>
 <p align="center"><sub>A gameplay moment made by a coding agent with threepilot: code only, no outside models or textures, checked and exported to GIF and MP4 with threepilot. <a href="examples/game/index.html">Source</a></sub></p>
@@ -60,7 +60,7 @@ Ten tools cover the whole loop: start, learn, check, see, try, share.
 | `eval` | Runs JavaScript in the open page with `scene`, `camera` and `renderer` ready, to read game state or try a change. |
 | `interact` | Keyboard, mouse, touch, scroll and frame stepping, with checks such as `game.score > 0`. Saves the steps as a test to replay after edits; can record a video of the run. |
 | `perf` | GPU, frame time, draw calls, triangles, GPU memory, the most expensive objects and largest textures, leaks, and the result against desktop and phone rules of thumb. |
-| `assets` | Free CC0 models, HDRIs and textures from Poly Haven and ambientCG, with CREDITS.md. Model reports (size, triangles, textures, animations, Rapier colliders, phone weight, whether three.js loads it). Conversion to `.glb` and compression (see below). |
+| `assets` | Your files to `.glb`: FBX, OBJ, USD, Blender, SVG and picture logos, photos (see below), with compression. Model reports (size, triangles, textures, animations, Rapier colliders, phone weight, whether three.js loads it). When code is not enough: CC0 HDRIs, textures and models from Poly Haven and ambientCG, with CREDITS.md. |
 | `export` | PNG up to 4x sharp or transparent; MP4 (H.264) with perfectly smooth frames on any machine, in 16:9, 9:16, 1:1 or 4:5 up to 4K, with a loop check; WebM with transparency; GIF; PNG sequence; contact sheet; one offline HTML file that runs with no server; embed code (iframe with poster and reduced motion, React component, web component); an itch.io zip. Vite projects are built first. |
 
 ## Guides for agents

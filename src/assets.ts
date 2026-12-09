@@ -640,7 +640,7 @@ const dracoSnippet = (v: string) => [
 export const assetsTool = defineTool({
   name: 'assets',
   title: 'Find, check, convert and shrink 3D assets',
-  description: 'Free CC0 models, HDRIs and textures (Poly Haven, ambientCG) with CREDITS.md; model reports (size, triangles, textures, animations, Rapier colliders, phone weight, whether three.js loads it); conversion of FBX, OBJ, STL, PLY, USD, Collada, Blender files, SVG logos, PNG/JPG pictures (flat-colour logo tracing, or brightness relief) and, on macOS, a folder of photos around an object (Apple Object Capture) to .glb; optimization (Draco, WebP, texture size). Only search and download use the internet.',
+  description: 'Your own files to .glb: FBX, OBJ, STL, PLY, USD, Collada and Blender files, SVG logos, PNG/JPG pictures (flat-colour logo tracing, or brightness relief) and, on macOS, a folder of photos around an object (Apple Object Capture); model reports (size, triangles, textures, animations, Rapier colliders, phone weight, whether three.js loads it); optimization (Draco, WebP, texture size). When code is not enough: free CC0 HDRIs, textures and models (Poly Haven, ambientCG) with CREDITS.md. Only search and download use the internet.',
   input: assetsInput,
   positional: 'action',
   readOnly: false,
