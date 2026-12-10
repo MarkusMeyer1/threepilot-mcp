@@ -7,12 +7,12 @@
     "url": "https://github.com/MarkusMeyer1/threepilot-mcp",
     "source": "github"
   },
-  "version": "0.0.3",
+  "version": "0.0.4",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "threepilot-mcp",
-      "version": "0.0.3",
+      "version": "0.0.4",
       "transport": {
         "type": "stdio"
       }

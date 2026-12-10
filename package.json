@@ -1,6 +1,6 @@
 {
   "name": "threepilot-mcp",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "mcpName": "io.github.MarkusMeyer1/threepilot-mcp",
   "description": "Build three.js (WebGL and WebGPU) games, product viewers and 3D sites with your AI coding agent (Claude Code, Cursor, Codex, Copilot): working starters, checks in a real browser, your own models and logos in 3D, export to MP4, GIF or one HTML file.",
   "type": "module",
