@@ -82,24 +82,73 @@ function dotted(n: any): string | null {
   return null;
 }
 const num = (n: any): number | null => n?.type === 'NumericLiteral' ? n.value : n?.type === 'UnaryExpression' && n.operator === '-' && n.argument.type === 'NumericLiteral' ? -n.argument.value : null;
+/**
+ * True when a uniform slot gets something that is surely not a uniform ({ value }): a number, string, array, an object
+ * without value, or new Vector3() and the like. A variable or a field (shared.uTime) may well hold a { value } object
+ * shared by several materials, so it is never reported.
+ */
+function notAUniform(v: any): boolean {
+  if (!v) return false;
+  if (/^(NumericLiteral|StringLiteral|BooleanLiteral|NullLiteral|TemplateLiteral|ArrayExpression)$/.test(v.type)) return true;
+  if (v.type === 'UnaryExpression') return v.argument?.type === 'NumericLiteral';
+  if (v.type === 'ObjectExpression') return !v.properties.some((q: any) => (q.key?.name ?? q.key?.value) === 'value' || q.type === 'SpreadElement');
+  if (v.type === 'NewExpression') return !/Uniform$/.test(v.callee?.type === 'Identifier' ? v.callee.name : v.callee?.property?.name ?? 'Uniform');
+  return false;
+}
 const isFn = (n: any) => /^(FunctionDeclaration|FunctionExpression|ArrowFunctionExpression|ClassMethod|ObjectMethod)$/.test(n?.type);
 
 const CAMERA_PROPS = new Set(['fov', 'aspect', 'near', 'far', 'zoom', 'left', 'right', 'top', 'bottom', 'filmGauge', 'filmOffset']);
 const LIT = new Set(['MeshStandardMaterial', 'MeshPhysicalMaterial', 'MeshPhongMaterial', 'MeshLambertMaterial', 'MeshToonMaterial', 'MeshStandardNodeMaterial', 'MeshPhysicalNodeMaterial', 'MeshPhongNodeMaterial', 'MeshLambertNodeMaterial', 'MeshToonNodeMaterial']);
 const PER_FRAME_HINT = new Set(['Vector2', 'Vector3', 'Vector4', 'Quaternion', 'Matrix3', 'Matrix4', 'Euler', 'Color', 'Box3', 'Sphere', 'Ray', 'Raycaster', 'Plane']);
 
-interface Project { lit: { f: Finding } | null; lights: boolean; env: boolean; bareThree: Map<string, number>; cdnThree: Map<string, string> }
+interface Project {
+  lit: { f: Finding } | null; lights: boolean; env: boolean; bareThree: Map<string, number>; cdnThree: Map<string, string>;
+  /** Where WebGPURenderer is created: an HTML file (its own page) or '*' (JS files, one app). */
+  webgpu: Set<string>;
+  /** GLSL that WebGPURenderer cannot run, reported when the same page or app creates a WebGPURenderer. */
+  glsl: { scope: string; f: Finding }[];
+  /** HTML files whose page-level checks already ran. */
+  pages: Set<string>;
+}
 
 function threeEntry(src: string): 'three' | 'webgpu' | 'tsl' | null {
   if (src === 'three') return 'three';
   if (src === 'three/webgpu') return 'webgpu';
   if (src === 'three/tsl') return 'tsl';
-  if (/\/three(@[^/]+)?\/build\/three\.(module|core)(\.min)?\.js$/.test(src)) return 'three';
-  if (/\/three(@[^/]+)?\/build\/three\.webgpu(\.min)?\.js$/.test(src)) return 'webgpu';
-  if (/\/three(@[^/]+)?\/build\/three\.tsl(\.min)?\.js$/.test(src)) return 'tsl';
+  // CDN or local build files, e.g. https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js or ../build/three.webgpu.js
+  const b = src.match(/(?:^|\/)build\/three\.(module|core|webgpu(?:\.nodes)?|tsl)(?:\.min)?\.js$/);
+  if (b) return b[1] === 'module' || b[1] === 'core' ? 'three' : b[1] === 'tsl' ? 'tsl' : 'webgpu';
   return null;
 }
 const cdnVersion = (src: string) => (src.match(/\/three@([\d.]+)\//) || [])[1] ?? null;
+
+/** The page's import map ("three" -> URL), or null. */
+const importMaps = new Map<string, Record<string, string> | null>();
+function importMapOf(html: string): Record<string, string> | null {
+  if (!importMaps.has(html)) {
+    const m = html.match(/<script\s+type=["']importmap["'][^>]*>([\s\S]*?)<\/script>/i);
+    let imports: Record<string, string> | null = null;
+    try { imports = m ? JSON.parse(m[1]!).imports ?? null : null; } catch { /* reported as importmap-json */ }
+    importMaps.set(html, imports);
+  }
+  return importMaps.get(html)!;
+}
+
+/** Classic (non-module) <script src> tags that load the old global three.js build or examples/js addons. */
+function legacyScripts(html: string): { line: number; src: string; kind: 'build' | 'addon' }[] {
+  const out: { line: number; src: string; kind: 'build' | 'addon' }[] = [];
+  for (const m of html.matchAll(/<script\b([^>]*)>/gi)) {
+    const src = (m[1]!.match(/\bsrc\s*=\s*["']([^"']+)["']/i) || [])[1];
+    if (!src || /\btype\s*=\s*["']module["']/i.test(m[1]!)) continue;
+    const clean = src.replace(/[?#].*$/, '');
+    const line = html.slice(0, m.index).split('\n').length;
+    if (/(?:^|\/)examples\/js\//.test(clean)) out.push({ line, src, kind: 'addon' });
+    else if (/(?:^|\/)three(?:\.min)?\.js$/i.test(clean)) out.push({ line, src, kind: 'build' });
+  }
+  return out;
+}
+/** "r128" from a cdnjs (three.js/r128/) or npm CDN (three@0.128.0) URL. */
+const scriptRelease = (src: string) => { const m = src.match(/three\.js\/r(\d+)\//) || src.match(/three@0\.(\d+)\./); return m ? `r${m[1]}` : null; };
 
 function lintSource(s: Source, idx: ApiIndex, proj: Project, out: Finding[]) {
   const exportsOf = { three: new Set(idx.exports.three), webgpu: new Set(idx.exports.webgpu), tsl: new Set(idx.exports.tsl) };
@@ -111,7 +160,8 @@ function lintSource(s: Source, idx: ApiIndex, proj: Project, out: Finding[]) {
   const html = s.html;
 
   // HTML-level checks (once per file)
-  if (html && s === sources(s.file)[0]) {
+  if (html && !proj.pages.has(s.file)) {
+    proj.pages.add(s.file);
     const map = html.match(/<script\s+type=["']importmap["'][^>]*>([\s\S]*?)<\/script>/i);
     if (map) {
       try {
@@ -135,6 +185,17 @@ function lintSource(s: Source, idx: ApiIndex, proj: Project, out: Finding[]) {
     }
     if ((html.match(/<section\b/gi) ?? []).length >= 2 && /setAnimationLoop|requestAnimationFrame/.test(html) && !/prefers-reduced-motion/.test(html)) {
       out.push({ file: s.file, line: 1, col: 1, severity: 'hint', rule: 'reduced-motion', message: 'This page animates but ignores the "reduce motion" setting some visitors turn on.', fix: "const reduce = matchMedia('(prefers-reduced-motion: reduce)'); then slow or stop the motion when reduce.matches." });
+    }
+    // the old global build (<script src=".../three.min.js">) and examples/js addons
+    const importMapFix = `<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@${idx.version}/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@${idx.version}/examples/jsm/" } }</script> then <script type="module"> import * as THREE from 'three'; </script>`;
+    for (const l of legacyScripts(html)) {
+      if (l.kind === 'build') {
+        const rel = scriptRelease(l.src);
+        out.push({ file: s.file, line: l.line, col: 1, severity: 'warning', rule: 'legacy-script', message: `three.js${rel ? ` ${rel}` : ''} is loaded as an old global script. build/three.js and three.min.js were removed in r161, so this page cannot move to a current release this way; the code is checked against three ${idx.version}.`, fix: importMapFix });
+      } else {
+        const rel = l.src.replace(/[?#].*$/, '').split('/examples/js/')[1] ?? l.src.split('examples/js/')[1] ?? '';
+        out.push({ file: s.file, line: l.line, col: 1, severity: 'error', rule: 'legacy-addon', message: `"${rel}" comes from examples/js, which was removed in r148: addons are ES modules only now.`, fix: `import { ${path.basename(rel, '.js')} } from 'three/addons/${rel}'` });
+      }
     }
   }
   if (!s.code.trim()) return;
@@ -160,7 +221,9 @@ function lintSource(s: Source, idx: ApiIndex, proj: Project, out: Finding[]) {
   for (const st of ast.program.body) {
     if (st.type === 'ImportDeclaration') {
       const src: string = st.source.value;
-      const entry = threeEntry(src);
+      // the page's import map decides what a bare name loads: official WebGPU examples map "three" to three.webgpu.js
+      const mapped = html ? importMapOf(html)?.[src] : undefined;
+      const entry = (mapped ? threeEntry(mapped) : null) ?? threeEntry(src);
       const ver = cdnVersion(src);
       if (ver) proj.cdnThree.set(`${s.file}:${s.line0 + st.loc.start.line}`, ver);
       if (src === 'three' && !proj.bareThree.has(s.file)) proj.bareThree.set(s.file, s.line0 + st.loc.start.line);
@@ -189,6 +252,9 @@ function lintSource(s: Source, idx: ApiIndex, proj: Project, out: Finding[]) {
     if (st.type === 'FunctionDeclaration' && st.id) fns.set(st.id.name, st);
     if (st.type === 'VariableDeclaration') for (const d of st.declarations) if (d.id?.type === 'Identifier' && isFn(d.init)) fns.set(d.id.name, d.init);
   }
+  // a page that loads the old global build uses window.THREE: check it like an import of 'three'
+  if (html && !ns.has('THREE') && !/\b(?:const|let|var|function|class)\s+THREE\b/.test(s.code) && legacyScripts(html).some(l => l.kind === 'build')) ns.set('THREE', 'three');
+  const scope = html ? s.file : '*';
 
   function apiProblem(node: any, name: string, entry: 'three' | 'webgpu' | 'tsl') {
     const where = entry === 'three' ? "'three'" : `'three/${entry}'`;
@@ -265,6 +331,8 @@ function lintSource(s: Source, idx: ApiIndex, proj: Project, out: Finding[]) {
         }
         if (LIT.has(cls) && !proj.lit) proj.lit = { f: { file: s.file, line: s.line0 + n.loc.start.line, col: n.loc.start.column + 1, severity: 'warning', rule: 'no-light', message: `${cls} needs light, but no light or environment map is created anywhere: it renders black.`, fix: 'Add a light (new THREE.HemisphereLight(0xffffff, 0x444444, 2)) or set scene.environment (RoomEnvironment or an HDR).' } };
         if (/Light$/.test(cls) && cls !== 'LightProbe') proj.lights = true;
+        if (cls === 'WebGPURenderer') proj.webgpu.add(scope);
+        if (/^(Raw)?ShaderMaterial$/.test(cls)) proj.glsl.push({ scope, f: { file: s.file, line: s.line0 + n.loc.start.line, col: n.loc.start.column + 1, severity: 'error', rule: 'webgpu-glsl', message: `${cls} is GLSL, which WebGPURenderer cannot run: it logs 'Material "${cls}" is not compatible' and the mesh draws without your shader.`, fix: "Write it with TSL: a node material (MeshBasicNodeMaterial, MeshStandardNodeMaterial) with colorNode / positionNode from 'three/tsl'. Or keep GLSL and use WebGLRenderer." } });
         if (/RoomEnvironment|HDRLoader|RGBELoader|EXRLoader|PMREMGenerator|UltraHDRLoader/.test(cls)) proj.env = true;
         // allocations inside the animation loop
         const loop = parents.find(p => loops.includes(p));
@@ -276,6 +344,9 @@ function lintSource(s: Source, idx: ApiIndex, proj: Project, out: Finding[]) {
       }
     }
     if (n.type === 'AssignmentExpression' && /environment$/.test(dotted(n.left) ?? '')) proj.env = true;
+    if (n.type === 'AssignmentExpression' && n.left.type === 'MemberExpression' && propName(n.left) === 'onBeforeCompile') {
+      proj.glsl.push({ scope, f: { file: s.file, line: s.line0 + n.loc.start.line, col: n.loc.start.column + 1, severity: 'warning', rule: 'webgpu-glsl', message: 'WebGPURenderer never calls onBeforeCompile: this shader change is skipped without any error.', fix: "Use a node material and change it with TSL (colorNode, positionNode, ... from 'three/tsl')." } });
+    }
 
     if (n.type === 'CallExpression' && (n.callee.type === 'MemberExpression' || n.callee.type === 'OptionalMemberExpression')) {
       const m = propName(n.callee);
@@ -320,7 +391,7 @@ function lintSource(s: Source, idx: ApiIndex, proj: Project, out: Finding[]) {
         add(n, 'warning', 'degrees', `${code.slice(n.left.start, n.left.end)} = ${num(n.right)} is in radians: that is ${(Math.abs(num(n.right)!) / (Math.PI * 2)).toFixed(1)} full turns. For ${num(n.right)}° use THREE.MathUtils.degToRad(${num(n.right)}).`, `${code.slice(n.left.start, n.left.end)} = THREE.MathUtils.degToRad(${num(n.right)})`);
       }
       // material.uniforms.time = 1
-      if (propName(n.left.object) === 'uniforms' && !(n.right.type === 'ObjectExpression' && n.right.properties.some((q: any) => q.key?.name === 'value')) && !(n.right.type === 'NewExpression' && /Uniform$/.test(code.slice(n.right.callee.start, n.right.callee.end)))) {
+      if (propName(n.left.object) === 'uniforms' && notAUniform(n.right)) {
         add(n, 'error', 'uniform-value', `${code.slice(n.left.start, n.left.end)} replaces the uniform object; the shader keeps the old value.`, `${code.slice(n.left.start, n.left.end)}.value = ${code.slice(n.right.start, n.right.end)}`);
       }
     }
@@ -329,7 +400,7 @@ function lintSource(s: Source, idx: ApiIndex, proj: Project, out: Finding[]) {
       const owner = parents[parents.length - 2];
       if (owner?.type === 'NewExpression' && /ShaderMaterial$/.test(classOf(owner.callee) ?? '')) {
         for (const u of n.value.properties) {
-          if (u.type === 'ObjectProperty' && !(u.value.type === 'ObjectExpression' && u.value.properties.some((q: any) => (q.key?.name ?? q.key?.value) === 'value')) && !(u.value.type === 'NewExpression')) {
+          if (u.type === 'ObjectProperty' && notAUniform(u.value)) {
             add(u, 'error', 'uniform-value', `Uniform "${u.key.name ?? u.key.value}" must be written as { value: ... }.`, `${u.key.name ?? u.key.value}: { value: ${code.slice(u.value.start, u.value.end)} }`);
           }
         }
@@ -404,7 +475,7 @@ export const lintInput = {
 export const lintTool = defineTool({
   name: 'lint',
   title: 'Check three.js code for mistakes',
-  description: 'Checks code against the three.js version the project really uses: names that do not exist or were renamed or removed (with the replacement), imports from the wrong place, deprecated APIs, and the mistakes agents often make (colour 0-255, degrees instead of radians, raycast with pixels, fov without updateProjectionMatrix, resize without setSize, getWorldPosition without a target, replacing position or a uniform, needsUpdate, light.target, per-frame allocations, missing lights). Returns fixes as suggestions; never changes files.',
+  description: 'Checks code against the three.js version the project really uses: names that do not exist or were renamed or removed (with the replacement), imports from the wrong place, deprecated APIs, and the mistakes agents often make (colour 0-255, degrees instead of radians, raycast with pixels, fov without updateProjectionMatrix, resize without setSize, getWorldPosition without a target, replacing position or a uniform, needsUpdate, light.target, per-frame allocations, missing lights), the old global three.min.js and examples/js scripts, and GLSL (ShaderMaterial, onBeforeCompile) on WebGPURenderer. Returns fixes as suggestions; never changes files.',
   input: lintInput,
   positional: 'path',
   readOnly: true,
@@ -412,7 +483,7 @@ export const lintTool = defineTool({
     if (args.path && args.code) throw new Error('Give path or code, not both.');
     const idx = await apiIndex();
     const findings: Finding[] = [];
-    const proj: Project = { lit: null, lights: false, env: false, bareThree: new Map(), cdnThree: new Map() };
+    const proj: Project = { lit: null, lights: false, env: false, bareThree: new Map(), cdnThree: new Map(), webgpu: new Set(), glsl: [], pages: new Set() };
     let files: string[] = [];
     if (args.code) {
       const isHtml = args.code.trimStart().startsWith('<');
@@ -434,6 +505,7 @@ export const lintTool = defineTool({
       for (const f of files) for (const s of sources(f)) lintSource(s, idx, proj, findings);
     }
     if (proj.lit && !proj.lights && !proj.env) findings.push(proj.lit.f);
+    for (const g of proj.glsl) if (proj.webgpu.has(g.scope)) findings.push(g.f);
     // per page: two versions, or a bare "three" next to a CDN URL, load two copies of three.js
     const byFile = new Map<string, Set<string>>();
     for (const [k, v] of proj.cdnThree) { const f = k.replace(/(:\d+| import map .*)$/, ''); if (!byFile.has(f)) byFile.set(f, new Set()); byFile.get(f)!.add(v); }

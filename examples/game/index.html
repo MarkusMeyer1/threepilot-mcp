@@ -209,6 +209,8 @@ function heroAt(t) {
 }
 const yawTo = (from, to) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
 const v3 = new THREE.Vector3();
+const muzzle = new THREE.Vector3(); // reused every frame
+const CELL = new THREE.Vector3(0.8, 0.6, -9.5); // where the energy cell floats
 renderer.setAnimationLoop(ms => {
   const t = (ms / 1000) % LOOP;
   const [hx, hz, mode] = heroAt(t);
@@ -236,7 +238,7 @@ renderer.setAnimationLoop(ms => {
   });
   // shooting: muzzle flash, tracers, sparks on the target
   const firing = shot >= 0;
-  const muzzle = gun.localToWorld(new THREE.Vector3(0, 0.02, -1.1));
+  gun.localToWorld(muzzle.set(0, 0.02, -1.1));
   const tgt = firing ? drones[shot].position : null;
   const ph = (t * 7) % 1;
   flash.visible = firing && ph < 0.35; flash.scale.setScalar(0.8 + ((t * 53) % 1) * 0.5); flashLight.intensity = flash.visible ? 25 : 0;
@@ -252,7 +254,7 @@ renderer.setAnimationLoop(ms => {
   crate.position.set(lerp(0.4, 2.6, pk), 0.75, -6.0); crate.rotation.y = 0.12 + pk * 0.35;
   dust.forEach((sp) => { const k = (sp.userData.k + t * 1.6) % 1, on = t > 3.1 && t < 5.0; sp.visible = on; if (on) { sp.position.set(crate.position.x - 0.6 + Math.cos(sp.userData.a) * k * 0.8, 0.12 + k * 0.45, crate.position.z + Math.sin(sp.userData.a) * k * 0.9); sp.scale.setScalar(0.3 + k * 1.2); sp.material.opacity = (1 - k) * 0.55; } });
   // energy cell, picked up as the hero walks through it
-  const cp = new THREE.Vector3(0.8, 0.6, -9.5); const got = t > 6.65;
+  const cp = CELL; const got = t > 6.65;
   cell.visible = !got; cell.position.set(cp.x, cp.y + Math.sin(t * 3) * 0.12, cp.z); cell.rotation.y = t * 2;
   const rk = (t - 6.65) / 0.5; ring.visible = rk > 0 && rk < 1; if (ring.visible) { ring.position.copy(cp); ring.scale.setScalar(1 + rk * 3); ring.material.opacity = 1 - rk; }
   // camera: angled top-down from the side, following the hero

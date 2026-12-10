@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+<body>
+<!-- GLSL with WebGLRenderer is fine: no webgpu-glsl finding here -->
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+const renderer = new THREE.WebGLRenderer();
+document.body.appendChild(renderer.domElement);
+const glsl = new THREE.ShaderMaterial({ fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }' });
+scene.add(new THREE.Mesh(new THREE.BoxGeometry(), glsl));
+renderer.setAnimationLoop(() => renderer.render(scene, camera));
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<body>
+<!-- like the official WebGPU examples: "three" maps to three.webgpu.js -->
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+const renderer = new THREE.WebGPURenderer();
+document.body.appendChild(renderer.domElement);
+const glsl = new THREE.ShaderMaterial({ fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }' });
+const basic = new THREE.MeshBasicMaterial();
+basic.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', ''); };
+scene.add(new THREE.Mesh(new THREE.BoxGeometry(), glsl));
+renderer.setAnimationLoop(() => renderer.render(scene, camera));
+</script>
+</body>
+</html>

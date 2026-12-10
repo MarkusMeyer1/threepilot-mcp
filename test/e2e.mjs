@@ -380,6 +380,7 @@ const d4 = await doc({ error: "Uncaught SyntaxError: The requested module 'three
 check('docs: explains a wrong import and gives the right one', /import \{ OrbitControls \} from 'three\/addons\/controls\/OrbitControls\.js'/.test(d4));
 check('docs: explains the Draco error with the fix', /setDRACOLoader/.test(await doc({ error: 'THREE.GLTFLoader: No DRACOLoader instance provided.' })));
 check('docs: explains BoxBufferGeometry is not a constructor', /use BoxGeometry/.test(await doc({ error: 'TypeError: THREE.BoxBufferGeometry is not a constructor' })));
+check('docs: explains GLSL materials on WebGPURenderer', /TSL/.test(await doc({ error: 'THREE.NodeBuilder: Material "ShaderMaterial" is not compatible.' })));
 const d5 = await doc({ from: 180, limit: 3 });
 check('docs: upgrade notes between releases', /upgrade notes r180 → r187/.test(d5) && /r180 → r181:/.test(d5));
 const d6 = run(['docs', 'MeshStandardMaterial']);
@@ -401,6 +402,15 @@ const L3 = await lintText({ path: made });
 check('lint: the created templates (single files, Vite, R3F JSX) have no findings', /0 error\(s\), 0 warning\(s\), 0 hint\(s\)/.test(L3), L3.split('\n').slice(0, 3).join(' | '));
 const L4 = await lintText({ code: 'const c = new THREE.Color(255, 0, 0);\nimport * as THREE from "three";' });
 check('lint: checks pasted code too', /code\.js:1:\d+ warning color-255/.test(L4), L4.split('\n')[1]);
+const L6 = await lintText({ path: 'test/fixtures/lint/legacy.html' });
+check('lint: old global three.min.js and examples/js addons, with window.THREE checked like an import', /legacy\.html:5:1 warning legacy-script  three\.js r128/.test(L6) && /legacy\.html:6:1 error legacy-addon/.test(L6) && /legacy\.html:13:\d+ error api-removed  Geometry/.test(L6) && /addon-import  OrbitControls/.test(L6), L6.split('\n')[0]);
+const L7 = await lintText({ path: 'test/fixtures/lint', limit: 200 });
+check('lint: GLSL on WebGPURenderer (ShaderMaterial, onBeforeCompile), only on the WebGPU page', /webgpu-glsl\.html:12:\d+ error webgpu-glsl/.test(L7) && /webgpu-glsl\.html:14:\d+ warning webgpu-glsl/.test(L7) && !/webgl-glsl\.html.*webgpu-glsl/.test(L7), L7.split('\n')[0]);
+check('lint: an import map that maps "three" to three.webgpu.js (official WebGPU examples) is not an error', !/webgpu-glsl\.html.*wrong-entry/.test(L7));
+const L9 = await lintText({ code: "import * as THREE from 'three';\nconst U = { uTime: { value: 0 } };\nconst a = new THREE.ShaderMaterial({ uniforms: { uTime: U.uTime, uB: new THREE.Uniform(1) } });\nconst b = new THREE.ShaderMaterial({ uniforms: { uRes: new THREE.Vector2() } });" });
+check('lint: a shared { value } uniform is fine, new Vector2() as a uniform is not', !/code\.js:3:.*uniform-value/.test(L9) && /code\.js:4:\d+ error uniform-value/.test(L9), L9.split('\n').slice(0, 2).join(' | '));
+const L8 = await lintText({ code: '<script src="https://cdn.jsdelivr.net/npm/three@0.150.0/build/three.min.js"></script>\n<script>const g = new THREE.Geometry();</script>' });
+check('lint: pasted HTML is checked too', /code\.html:1:1 warning legacy-script/.test(L8) && /code\.html:2:\d+ error api-removed/.test(L8), L8.split('\n')[0]);
 const L5 = run(['lint', 'test/fixtures/lint/mistakes.js']);
 check('lint: CLI exits 1 when there are errors', L5.code === 1 && /9 error/.test(L5.out));
 
