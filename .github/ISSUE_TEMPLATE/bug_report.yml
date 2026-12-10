@@ -1,0 +1,55 @@
+name: Bug report
+description: Something threepilot does wrong, or a tool that fails.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you or your agent asked for, what threepilot answered, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to see it again
+      description: The tool and its arguments, or the command line. A small HTML file or project that shows the problem helps most.
+      placeholder: |
+        npx threepilot-mcp open index.html --device phone
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: threepilot's answer
+      description: The text threepilot returned (OK/FAIL report, error message). Remove anything private first.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: threepilot-mcp version
+      description: "`npx threepilot-mcp --version`"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [macOS, Windows, Linux]
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node.js version
+      description: "`node --version`"
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      description: The `browser:` line of an `open` report, e.g. Google Chrome 158 or Chromium headless shell.
+  - type: input
+    id: agent
+    attributes:
+      label: Agent or client
+      description: e.g. Claude Code, Cursor, Codex, VS Code Copilot, a local model, or the command line.

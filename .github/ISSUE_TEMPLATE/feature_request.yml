@@ -1,0 +1,23 @@
+name: Idea or request
+description: Something you would like to make that threepilot does not help with yet.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What you want to make
+      description: The game, site, video or picture, and where it should end up (a website builder, itch.io, social media, print).
+    validations:
+      required: true
+  - type: textarea
+    id: gap
+    attributes:
+      label: Where it gets stuck today
+      description: What your agent could not do, or did wrong, with threepilot's current tools.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How threepilot could help
+      description: Optional. A new option on an existing tool is more likely than a new tool.
